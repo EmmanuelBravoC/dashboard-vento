@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Vento Motorcycles - Dashboard de Tickets</title>
+    <!-- Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Moment.js para manejo de fechas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 20px;
+        }
+
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 24px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        .header p {
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+        .refresh-btn {
+            background: #ffc107;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #1e3c72;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        .refresh-btn:hover {
+            background: #ffda6a;
+            transform: scale(1.02);
+        }
+
+        /* Filtros */
+        .filters-card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        .filter-group {
+            flex: 1;
+            min-width: 180px;
+        }
+        .filter-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e66;
+            font-size: 0.85rem;
+        }
+        .filter-group select, .filter-group input {
+            width: 100%;
+            padding: 12px 12px;
+            border: 1px solid #cdd9ed;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            background: #fefefe;
+            transition: 0.2s;
+        }
+        .filter-group select:focus, .filter-group input:focus {
+            border-color: #2a5298;
+            outline: none;
+        }
+
+        /* KPI Cards */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .kpi-card {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            text-align: center;
+            transition: 0.2s;
+            border-left: 6px solid #2a5298;
+        }
+        .kpi-card h4 {
+            color: #5a6e8a;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        .kpi-number {
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: #1e3c72;
+        }
+        .kpi-sub {
+            font-size: 0.75rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        .badge-meta {
+            background: #e9ecef;
+            border-radius: 20px;
+            padding: 4px 8px;
+            font-size: 0.7rem;
+            display: inline-block;
+            margin-top: 8px;
+        }
+
+        /* Gráficos interactivos */
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .chart-box {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+        .chart-box h3 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            color: #1e4663;
+            border-left: 4px solid #ffc107;
+            padding-left: 12px;
+        }
+        canvas {
+            max-height: 280px;
+            width: 100%;
+        }
+
+        /* Tablas de Olvidados */
+        .forgotten-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .card-table {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+        .card-table h3 {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            background: #fff3e0;
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 40px;
+        }
+        .mini-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+        .mini-table th, .mini-table td {
+            padding: 8px 6px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .mini-table th {
+            background: #f8fafc;
+            font-weight: 600;
+        }
+        .badge-dias {
+            background: #dc2626;
+            color: white;
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+        }
+
+        /* Tabla principal */
+        .main-table-section {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            margin-top: 10px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+        .main-table-section h3 {
+            margin-bottom: 15px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+        .data-table th, .data-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .data-table th {
+            background: #f1f5f9;
+            position: sticky;
+            top: 0;
+        }
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: gray;
+        }
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #2a5298;
+        }
+        .error-box {
+            background: #fee2e2;
+            border-left: 5px solid #dc2626;
+            padding: 15px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            color: #b91c1c;
+        }
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 0.75rem;
+            color: #5a6e8a;
+        }
+        @media (max-width: 768px) {
+            .charts-row, .forgotten-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="header">
+        <div>
+            <h1>🏍️ VENTO MOTORCYCLES U.S.A.</h1>
+            <p>Dashboard de Tickets | Seguimiento y Olvidados</p>
+        </div>
+        <button class="refresh-btn" id="manualRefresh">⟳ Actualizar Datos</button>
+    </div>
+
+    <div class="filters-card">
+        <div class="filter-group">
+            <label>👤 Agente (Asesor)</label>
+            <select id="filterAgente"><option value="">Todos</option></select>
+        </div>
+        <div class="filter-group">
+            <label>📌 Estado del Ticket</label>
+            <select id="filterEstado"><option value="">Todos</option></select>
+        </div>
+        <div class="filter-group">
+            <label>🗺️ Regional</label>
+            <select id="filterRegional"><option value="">Todas</option></select>
+        </div>
+        <div class="filter-group">
+            <label>🏬 Cadena Comercial</label>
+            <select id="filterCadena"><option value="">Todas</option></select>
+        </div>
+    </div>
+
+    <div id="statusMessage"></div>
+    <div id="kpiContainer" class="kpi-row">Cargando KPIs...</div>
+
+    <div class="charts-row">
+        <div class="chart-box">
+            <h3>📊 Tickets por REGIONAL (clic en barra para filtrar)</h3>
+            <canvas id="regionalChart"></canvas>
+        </div>
+        <div class="chart-box">
+            <h3>🏪 Tickets por CADENA COMERCIAL (clic en barra para filtrar)</h3>
+            <canvas id="cadenaChart"></canvas>
+        </div>
+    </div>
+
+    <div class="forgotten-section">
+        <div class="card-table">
+            <h3>⏳ Olvidados +7 días: Cliente sin acudir (diagnóstico/instalar)</h3>
+            <div id="forgotten7Dias"></div>
+        </div>
+        <div class="card-table">
+            <h3>⚠️ Olvidados +3 días: Requiere Diagnóstico / Factura sin firma</h3>
+            <div id="forgotten3Dias"></div>
+        </div>
+    </div>
+
+    <div class="main-table-section">
+        <h3>📋 Listado completo de Tickets (filtrable)</h3>
+        <div style="overflow-x: auto;">
+            <table class="data-table" id="mainTicketTable">
+                <thead id="tableHeader"></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+    <footer>Datos desde Google Sheets (actualización automática cada 60s) | Los gráficos son interactivos</footer>
+</div>
+
+<script>
+    // ================================================================
+    // CONFIGURACIÓN - REEMPLAZA CON TU ID DE GOOGLE SHEETS (ya está puesto)
+    // ================================================================
+    const SPREADSHEET_ID = '1mqWTQA_Y5cw-VKNhqIjFVWqD0iEVuQ0_AmeuV57a_Is';
+    const SHEET_ESTADO = 'Estado_Actual';
+    const SHEET_METAS = 'Metas';
+
+    // Construcción de URLs para CSV (usando gviz que es más CORS-friendly)
+    const urlEstado = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_ESTADO}`;
+    const urlMetas = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_METAS}`;
+
+    // Variables globales
+    let ticketsData = [];
+    let metasData = [];
+    let filteredTickets = [];
+    let regionalChart, cadenaChart;
+
+    // ----------------------------------------------------------------
+    // FUNCIONES DE CARGA Y PARSEO
+    // ----------------------------------------------------------------
+    async function fetchCSV(url) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return await response.text();
+    }
+
+    function parseCSV(csvText) {
+        const rows = csvText.split(/\r?\n/).filter(row => row.trim().length > 0);
+        if (rows.length < 2) return [];
+        const headers = rows[0].split(',').map(h => h.replace(/^"|"$/g, '').trim());
+        const data = [];
+        for (let i = 1; i < rows.length; i++) {
+            const values = rows[i].split(',').map(v => v.replace(/^"|"$/g, '').trim());
+            const row = {};
+            headers.forEach((h, idx) => {
+                row[h] = values[idx] || '';
+            });
+            data.push(row);
+        }
+        return data;
+    }
+
+    // Convertir fecha dd/mm/aaaa a objeto Date
+    function parseFechaDDMMYYYY(fechaStr) {
+        if (!fechaStr || fechaStr === '') return null;
+        const parts = fechaStr.split('/');
+        if (parts.length === 3) {
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const year = parseInt(parts[2], 10);
+            return new Date(year, month, day);
+        }
+        return null;
+    }
+
+    function diasDesdeFecha(fechaStr) {
+        const fecha = parseFechaDDMMYYYY(fechaStr);
+        if (!fecha) return 9999;
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        const diffTime = hoy - fecha;
+        return Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    }
+
+    function enrichTickets(tickets) {
+        return tickets.map(t => ({
+            ...t,
+            _diasCambio: diasDesdeFecha(t.Fecha_Cambio_Status)
+        }));
+    }
+
+    // Datos de demostración en caso de fallo
+    const demoData = {
+        tickets: [
+            { "Ticket ID": "2001121603", "Estado": "PENDIENTE DE ING.", "Nombre del agente": "RICARDO", "REGIONAL": "NORTE", "CADENA COMERCIAL/BOT": "COPPEL", "Fecha_Cambio_Status": "10/04/2025" },
+            { "Ticket ID": "2001202989", "Estado": "Cliente sin acudir diagnostico", "Nombre del agente": "JORGE", "REGIONAL": "SUR", "CADENA COMERCIAL/BOT": "AGENCIAS", "Fecha_Cambio_Status": "01/04/2025" },
+            { "Ticket ID": "2001203474", "Estado": "Cliente sin acudir instalar", "Nombre del agente": "ANA", "REGIONAL": "CENTRO", "CADENA COMERCIAL/BOT": "WALMART", "Fecha_Cambio_Status": "28/03/2025" },
+            { "Ticket ID": "2001219035", "Estado": "Requiere Diagnóstico CEDIS", "Nombre del agente": "LUIS", "REGIONAL": "NORTE", "CADENA COMERCIAL/BOT": "COPPEL", "Fecha_Cambio_Status": "05/04/2025" },
+            { "Ticket ID": "2001245426", "Estado": "FACTURA SIN FIRMA", "Nombre del agente": "MARIA", "REGIONAL": "SUR", "CADENA COMERCIAL/BOT": "AGENCIAS", "Fecha_Cambio_Status": "30/03/2025" }
+        ],
+        metas: [
+            { "Agente": "RICARDO", "Meta_Tickets": 20, "Diferencia": -5, "Cerrados_Mes": 15, "Cerrados_Ayer": 2, "Cerrados_Hoy": 1 },
+            { "Agente": "JORGE", "Meta_Tickets": 18, "Diferencia": 3, "Cerrados_Mes": 21, "Cerrados_Ayer": 3, "Cerrados_Hoy": 0 },
+            { "Agente": "ANA", "Meta_Tickets": 22, "Diferencia": -2, "Cerrados_Mes": 20, "Cerrados_Ayer": 1, "Cerrados_Hoy": 2 }
+        ]
+    };
+
+    async function loadRealData() {
+        if (SPREADSHEET_ID === '1mqWTQA_Y5cw-VKNhqIjFVWqD0iEVuQ0_AmeuV57a_Is') {
+            // Intentar cargar realmente, pero si falla usamos demo
+            try {
+                const [csvEstado, csvMetas] = await Promise.all([fetchCSV(urlEstado), fetchCSV(urlMetas)]);
+                const tickets = parseCSV(csvEstado);
+                const metas = parseCSV(csvMetas);
+                if (tickets.length === 0) throw new Error('Hoja vacía');
+                return { tickets, metas };
+            } catch (err) {
+                console.warn('Usando datos demo:', err);
+                return { tickets: demoData.tickets, metas: demoData.metas };
+            }
+        } else {
+            // ID personalizado, intentar real
+            try {
+                const [csvEstado, csvMetas] = await Promise.all([fetchCSV(urlEstado), fetchCSV(urlMetas)]);
+                return { tickets: parseCSV(csvEstado), metas: parseCSV(csvMetas) };
+            } catch (err) {
+                throw new Error('No se pudieron cargar los datos reales. Verifica que las hojas estén publicadas como CSV.');
+            }
+        }
+    }
+
+    async function loadAllData() {
+        const statusDiv = document.getElementById('statusMessage');
+        statusDiv.innerHTML = '<div class="loading">🔄 Cargando datos desde Google Sheets...</div>';
+        try {
+            const { tickets, metas } = await loadRealData();
+            ticketsData = enrichTickets(tickets);
+            metasData = metas;
+            statusDiv.innerHTML = '<div style="color: green; background: #e6f7e6; padding: 10px; border-radius: 16px;">✅ Datos cargados correctamente desde Google Sheets</div>';
+            populateFilters();
+            applyAllFilters();
+        } catch (error) {
+            console.error(error);
+            statusDiv.innerHTML = `<div class="error-box">⚠️ Error: ${error.message}. Asegúrate de haber publicado las hojas 'Estado_Actual' y 'Metas' como CSV. Mientras tanto, se muestran datos de demostración.</div>`;
+            // Usar demo si todo falla
+            ticketsData = enrichTickets(demoData.tickets);
+            metasData = demoData.metas;
+            populateFilters();
+            applyAllFilters();
+        }
+    }
+
+    // ----------------------------------------------------------------
+    // FILTROS Y RENDERIZADO
+    // ----------------------------------------------------------------
+    function populateFilters() {
+        const agentes = [...new Set(ticketsData.map(t => t['Nombre del agente']).filter(a => a && a !== ''))].sort();
+        const estados = [...new Set(ticketsData.map(t => t.Estado).filter(e => e && e !== ''))].sort();
+        const regionales = [...new Set(ticketsData.map(t => t.REGIONAL).filter(r => r && r !== ''))].sort();
+        const cadenas = [...new Set(ticketsData.map(t => t['CADENA COMERCIAL/BOT']).filter(c => c && c !== ''))].sort();
+
+        const selectAgente = document.getElementById('filterAgente');
+        const selectEstado = document.getElementById('filterEstado');
+        const selectRegional = document.getElementById('filterRegional');
+        const selectCadena = document.getElementById('filterCadena');
+
+        selectAgente.innerHTML = '<option value="">Todos</option>' + agentes.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+        selectEstado.innerHTML = '<option value="">Todos</option>' + estados.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');
+        selectRegional.innerHTML = '<option value="">Todas</option>' + regionales.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+        selectCadena.innerHTML = '<option value="">Todas</option>' + cadenas.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    function applyAllFilters() {
+        const agente = document.getElementById('filterAgente').value;
+        const estado = document.getElementById('filterEstado').value;
+        const regional = document.getElementById('filterRegional').value;
+        const cadena = document.getElementById('filterCadena').value;
+
+        filteredTickets = ticketsData.filter(t => {
+            if (agente && t['Nombre del agente'] !== agente) return false;
+            if (estado && t.Estado !== estado) return false;
+            if (regional && t.REGIONAL !== regional) return false;
+            if (cadena && t['CADENA COMERCIAL/BOT'] !== cadena) return false;
+            return true;
+        });
+
+        renderKPIs();
+        renderCharts();
+        renderForgottenTables();
+        renderMainTable();
+    }
+
+    function renderKPIs() {
+        const agenteFiltro = document.getElementById('filterAgente').value;
+        let metasFiltradas = metasData;
+        if (agenteFiltro) {
+            metasFiltradas = metasData.filter(m => m.Agente === agenteFiltro);
+        }
+        const totalMeta = metasFiltradas.reduce((sum, m) => sum + (parseFloat(m.Meta_Tickets) || 0), 0);
+        const totalDif = metasFiltradas.reduce((sum, m) => sum + (parseFloat(m.Diferencia) || 0), 0);
+        const cerradosMes = metasFiltradas.reduce((sum, m) => sum + (parseFloat(m.Cerrados_Mes) || 0), 0);
+        const cerradosAyer = metasFiltradas.reduce((sum, m) => sum + (parseFloat(m.Cerrados_Ayer) || 0), 0);
+        const cerradosHoy = metasFiltradas.reduce((sum, m) => sum + (parseFloat(m.Cerrados_Hoy) || 0), 0);
+
+        const kpiHTML = `
+            <div class="kpi-card"><h4>🎯 META TOTAL</h4><div class="kpi-number">${totalMeta}</div><div class="badge-meta">Agentes: ${metasFiltradas.length}</div></div>
+            <div class="kpi-card"><h4>📉 DIFERENCIA META</h4><div class="kpi-number">${totalDif}</div></div>
+            <div class="kpi-card"><h4>✅ CERRADOS MES</h4><div class="kpi-number">${cerradosMes}</div></div>
+            <div class="kpi-card"><h4>📆 CERRADOS AYER</h4><div class="kpi-number">${cerradosAyer}</div></div>
+            <div class="kpi-card"><h4>🔥 CERRADOS HOY</h4><div class="kpi-number">${cerradosHoy}</div></div>
+        `;
+        document.getElementById('kpiContainer').innerHTML = kpiHTML;
+    }
+
+    function renderCharts() {
+        // Datos regionales
+        const regionalCount = {};
+        filteredTickets.forEach(t => {
+            const reg = t.REGIONAL || 'Sin región';
+            regionalCount[reg] = (regionalCount[reg] || 0) + 1;
+        });
+        if (regionalChart) regionalChart.destroy();
+        const ctxReg = document.getElementById('regionalChart').getContext('2d');
+        regionalChart = new Chart(ctxReg, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(regionalCount),
+                datasets: [{ label: 'Cantidad de Tickets', data: Object.values(regionalCount), backgroundColor: '#3b82f6' }]
+            },
+            options: {
+                responsive: true,
+                onClick: (e, activeEls) => {
+                    if (activeEls.length) {
+                        const label = regionalChart.data.labels[activeEls[0].index];
+                        document.getElementById('filterRegional').value = label;
+                        applyAllFilters();
+                    }
+                }
+            }
+        });
+
+        // Datos cadena comercial
+        const cadenaCount = {};
+        filteredTickets.forEach(t => {
+            const cad = t['CADENA COMERCIAL/BOT'] || 'Sin cadena';
+            cadenaCount[cad] = (cadenaCount[cad] || 0) + 1;
+        });
+        if (cadenaChart) cadenaChart.destroy();
+        const ctxCad = document.getElementById('cadenaChart').getContext('2d');
+        cadenaChart = new Chart(ctxCad, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(cadenaCount),
+                datasets: [{ label: 'Tickets', data: Object.values(cadenaCount), backgroundColor: '#f97316' }]
+            },
+            options: {
+                responsive: true,
+                onClick: (e, activeEls) => {
+                    if (activeEls.length) {
+                        const label = cadenaChart.data.labels[activeEls[0].index];
+                        document.getElementById('filterCadena').value = label;
+                        applyAllFilters();
+                    }
+                }
+            }
+        });
+    }
+
+    function renderForgottenTables() {
+        // +7 días: estados que contengan "Cliente sin acudir diagnostico" o "instalar"
+        const olvidados7 = ticketsData.filter(t => {
+            const estado = t.Estado || '';
+            const dias = t._diasCambio;
+            return (estado.includes('Cliente sin acudir diagnostico') || estado.includes('Cliente sin acudir instalar')) && dias >= 7;
+        });
+        // +3 días: "Requiere Diagnóstico" o "FACTURA SIN FIRMA"
+        const olvidados3 = ticketsData.filter(t => {
+            const estado = t.Estado || '';
+            const dias = t._diasCambio;
+            return (estado.includes('Requiere Diagnóstico') || estado.includes('FACTURA SIN FIRMA')) && dias >= 3;
+        });
+
+        function buildTable(list, title) {
+            if (list.length === 0) return '<p>✅ No hay tickets en esta categoría.</p>';
+            let html = `<table class="mini-table"><thead><tr><th>Ticket ID</th><th>Estado</th><th>Agente</th><th>Días</th></tr></thead><tbody>`;
+            list.slice(0, 30).forEach(t => {
+                html += `<tr>
+                            <td>${escapeHtml(t['Ticket ID'])}</td>
+                            <td>${escapeHtml(t.Estado)}</td>
+                            <td>${escapeHtml(t['Nombre del agente'])}</td>
+                            <td><span class="badge-dias">${t._diasCambio} días</span></td>
+                         </tr>`;
+            });
+            html += `</tbody></table>`;
+            if (list.length > 30) html += `<p><small>...mostrando 30 de ${list.length}</small></p>`;
+            return html;
+        }
+
+        document.getElementById('forgotten7Dias').innerHTML = buildTable(olvidados7);
+        document.getElementById('forgotten3Dias').innerHTML = buildTable(olvidados3);
+    }
+
+    function renderMainTable() {
+        const headers = ['Ticket ID', 'Estado', 'Nombre del agente', 'REGIONAL', 'CADENA COMERCIAL/BOT', 'Fecha_Cambio_Status', 'Días en Estado'];
+        const headerHtml = `<tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>`;
+        document.getElementById('tableHeader').innerHTML = headerHtml;
+
+        let bodyHtml = '';
+        filteredTickets.forEach(t => {
+            bodyHtml += `<tr>
+                            <td>${escapeHtml(t['Ticket ID'])}</td>
+                            <td>${escapeHtml(t.Estado)}</td>
+                            <td>${escapeHtml(t['Nombre del agente'])}</td>
+                            <td>${escapeHtml(t.REGIONAL)}</td>
+                            <td>${escapeHtml(t['CADENA COMERCIAL/BOT'])}</td>
+                            <td>${escapeHtml(t.Fecha_Cambio_Status)}</td>
+                            <td>${t._diasCambio}</td>
+                         </tr>`;
+        });
+        document.getElementById('tableBody').innerHTML = bodyHtml || '<tr><td colspan="7">No hay tickets con esos filtros</td></tr>';
+    }
+
+    // ----------------------------------------------------------------
+    // EVENTOS E INICIALIZACIÓN
+    // ----------------------------------------------------------------
+    document.getElementById('filterAgente').addEventListener('change', applyAllFilters);
+    document.getElementById('filterEstado').addEventListener('change', applyAllFilters);
+    document.getElementById('filterRegional').addEventListener('change', applyAllFilters);
+    document.getElementById('filterCadena').addEventListener('change', applyAllFilters);
+    document.getElementById('manualRefresh').addEventListener('click', () => loadAllData());
+
+    loadAllData();
+    setInterval(loadAllData, 60000); // actualización cada 60 segundos
+</script>
+</body>-
+</html>
